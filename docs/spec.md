@@ -978,15 +978,16 @@ the command unsuccessful while preserving every individual check result.
 `scripts/installLaunchAgent.sh` builds Guildscribe and invokes `guildscribe
 startup install`. Installation requires an initialized runtime home and writes
 `~/Library/LaunchAgents/dev.guildscribe.daemon.plist` with mode `0600`. The
-plist contains no Discord token. It launches `/bin/bash scripts/daemon`, the
-selected runtime home, and the exact Node executable used for installation.
+plist contains no Discord token. It launches the compiled CLI directly with
+the selected runtime home and the exact Node executable used for installation.
+Its `EnvironmentVariables` sets PATH to
+`/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin`.
 
 The reusable `src/macosLaunchAgent.ts` module owns plist rendering, atomic
 installation, launchctl calls, and stable status parsing. It contains no
 Guildscribe paths or bot behavior. `src/startup.ts` supplies the Guildscribe
-label, wrapper, working directory, and log paths. `scripts/daemon` establishes
-a predictable system and Homebrew PATH before executing `guildscribe daemon
-run`; the bot process owns all Discord behavior.
+label, command, environment, working directory, and log paths. The plist runs
+`guildscribe daemon run`; the bot process owns all Discord behavior.
 
 The agent uses `RunAtLoad`, a 30-second launchd throttle, and a `KeepAlive`
 condition that restarts only after an unsuccessful exit. A crash is therefore

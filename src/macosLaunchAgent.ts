@@ -19,6 +19,7 @@ export interface LaunchAgentDefinition {
   label: string;
   plistPath: string;
   programArguments: readonly string[];
+  environmentVariables?: Readonly<Record<string, string>>;
   workingDirectory?: string;
   standardOutPath: string;
   standardErrorPath: string;
@@ -98,6 +99,12 @@ export const renderLaunchAgentPlist = (
       0,
       stringEntry("WorkingDirectory", definition.workingDirectory),
     );
+  }
+  if (definition.environmentVariables) {
+    const environmentXML = Object.entries(definition.environmentVariables)
+      .map(([key, value]) => `    <key>${xmlEscape(key)}</key>\n    <string>${xmlEscape(value)}</string>`)
+      .join("\n");
+    entries.push(`  <key>EnvironmentVariables</key>\n  <dict>\n${environmentXML}\n  </dict>`);
   }
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',

@@ -27,11 +27,16 @@ export const getGuildscribeLaunchAgentDefinition = (
     `${GUILDSCRIBE_LAUNCH_AGENT_LABEL}.plist`,
   ),
   programArguments: [
-    "/bin/bash",
-    path.join(projectRoot, "scripts", "daemon"),
-    paths.home,
     process.execPath,
+    path.join(projectRoot, "dist", "index.js"),
+    "--home",
+    paths.home,
+    "daemon",
+    "run",
   ],
+  environmentVariables: {
+    PATH: "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+  },
   workingDirectory: projectRoot,
   standardOutPath: paths.launchdStdoutLog,
   standardErrorPath: paths.launchdStderrLog,
@@ -53,14 +58,14 @@ const prepareInstall = async (paths: GuildscribePaths): Promise<void> => {
       { details: { configurationPath: paths.env }, cause: error },
     );
   }
-  const daemonScript = path.join(projectRoot, "scripts", "daemon");
+  const daemonScript = path.join(projectRoot, "dist", "index.js");
   try {
-    await access(daemonScript, constants.X_OK);
+    await access(daemonScript, constants.R_OK);
     await access(process.execPath, constants.X_OK);
   } catch (error) {
     throw new GuildscribeError(
       "startup_executable_missing",
-      "The daemon wrapper or Node executable is unavailable",
+      "The daemon entry point or Node executable is unavailable",
       {
         details: { daemonScript, nodeExecutable: process.execPath },
         cause: error,

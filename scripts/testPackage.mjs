@@ -39,7 +39,6 @@ try {
     "dist/history.js",
     "docs/spec.md",
     "package.json",
-    "scripts/daemon",
   ];
   for (const requiredPath of required) {
     if (!files.includes(requiredPath)) {
