@@ -262,7 +262,7 @@
     }
   },
   "transcriptExport": {
-    "contractVersion": 1,
+    "contractVersion": 2,
     "schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -334,7 +334,7 @@
         },
         "version": {
           "type": "number",
-          "const": 1
+          "const": 2
         },
         "segments": {
           "type": "array",
@@ -345,6 +345,12 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "externalSegmentID": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "recordingID": {
                 "type": "string",
@@ -396,6 +402,7 @@
             },
             "required": [
               "segmentID",
+              "externalSegmentID",
               "recordingID",
               "segmentIndex",
               "startOffsetMs",

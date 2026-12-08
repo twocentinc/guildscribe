@@ -30,6 +30,7 @@ export const databaseCall = (
   write = false,
   backupPath?: string,
   verify = false,
+  transcription?: import("./transcriptionMutation.js").Mutation,
 ): Promise<unknown[]> => {
   if (!worker) {
     worker = new Worker(new URL("./databaseWorker.js", import.meta.url), {
@@ -70,6 +71,7 @@ export const databaseCall = (
       databasePath,
       statements,
       write,
+      transcription,
       ...(backupPath ? { backupPath } : {}),
       verify,
     });

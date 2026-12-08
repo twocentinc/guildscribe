@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "objects": [
     {
       "type": "index",
@@ -12,6 +12,12 @@
       "name": "recordings_channel_started_idx",
       "tableName": "recordings",
       "sql": "CREATE INDEX recordings_channel_started_idx ON recordings(channel_id, started_at)"
+    },
+    {
+      "type": "index",
+      "name": "transcript_external_segment_idx",
+      "tableName": "transcript_segments",
+      "sql": "CREATE UNIQUE INDEX transcript_external_segment_idx ON transcript_segments(recording_id,external_segment_id)"
     },
     {
       "type": "table",
@@ -35,7 +41,7 @@
       "type": "table",
       "name": "transcript_segments",
       "tableName": "transcript_segments",
-      "sql": "CREATE TABLE transcript_segments ( segment_id INTEGER PRIMARY KEY, recording_id TEXT NOT NULL REFERENCES transcripts(recording_id), segment_index INTEGER NOT NULL, start_offset_ms INTEGER NOT NULL, end_offset_ms INTEGER NOT NULL, text TEXT NOT NULL, source_interval_id TEXT, speaker_user_id TEXT, speaker_username TEXT, speaker_display_name TEXT, UNIQUE(recording_id, segment_index))"
+      "sql": "CREATE TABLE transcript_segments ( segment_id INTEGER PRIMARY KEY, recording_id TEXT NOT NULL REFERENCES transcripts(recording_id), segment_index INTEGER NOT NULL, start_offset_ms INTEGER NOT NULL, end_offset_ms INTEGER NOT NULL, text TEXT NOT NULL, source_interval_id TEXT, speaker_user_id TEXT, speaker_username TEXT, speaker_display_name TEXT, external_segment_id TEXT, UNIQUE(recording_id, segment_index))"
     },
     {
       "type": "table",
@@ -47,7 +53,7 @@
       "type": "table",
       "name": "transcripts",
       "tableName": "transcripts",
-      "sql": "CREATE TABLE transcripts ( recording_id TEXT PRIMARY KEY NOT NULL REFERENCES recordings(recording_id), status TEXT NOT NULL, attempts INTEGER NOT NULL, queued_at INTEGER NOT NULL, started_at INTEGER, finished_at INTEGER, error TEXT, language TEXT)"
+      "sql": "CREATE TABLE transcripts ( recording_id TEXT PRIMARY KEY NOT NULL REFERENCES recordings(recording_id), status TEXT NOT NULL, attempts INTEGER NOT NULL, queued_at INTEGER NOT NULL, started_at INTEGER, finished_at INTEGER, error TEXT, language TEXT, submission_state TEXT NOT NULL DEFAULT 'pending')"
     },
     {
       "type": "trigger",

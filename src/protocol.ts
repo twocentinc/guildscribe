@@ -1,3 +1,4 @@
+import { enqueueSchema, segmentSchema, completeSchema, failSchema, mutationResultSchema } from "./transcriptionSchemas.js";
 import { randomUUID } from "node:crypto";
 import {
   appendFileSync,
@@ -13,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 export const PROTOCOL_VERSION = 1;
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 export const EXIT_CODES = {
   success: 0,
@@ -214,6 +215,7 @@ export const initRequestSchema = z
     emptyGraceMs: z.number().int().min(0).max(3_600_000).optional(),
     hookTimeoutMs: z.number().int().min(1).max(3_600_000).optional(),
     transcriptionHook: executablePathSchema.optional(),
+    transcriptionMode: z.enum(["sync", "async"]).optional(),
     hooks: z
       .object({
         channelJoined: executablePathSchema.optional(),
@@ -243,6 +245,7 @@ export const configUpdateRequestSchema = z
     emptyGraceMs: z.number().int().min(0).max(3_600_000).optional(),
     hookTimeoutMs: z.number().int().min(1).max(3_600_000).optional(),
     transcriptionHook: nullableExecutablePathSchema.optional(),
+    transcriptionMode: z.enum(["sync", "async"]).optional(),
     hooks: z
       .object({
         channelJoined: nullableExecutablePathSchema.optional(),
@@ -314,6 +317,7 @@ const configurationSchema = z.object({
   emptyGraceMs: z.number().int(),
   hookTimeoutMs: z.number().int(),
   transcriptionHook: z.string().nullable(),
+  transcriptionMode: z.enum(["sync", "async"]),
   hooks: z.record(z.string(), z.string()),
 });
 const configurationUpdateResultSchema = z.object({
@@ -511,6 +515,7 @@ export const messageResultSchema = z.object({
 });
 export const segmentResultSchema = z.object({
   segmentID: z.number().int(),
+  externalSegmentID: z.string().nullable(),
   recordingID: z.uuid(),
   segmentIndex: z.number().int(),
   startOffsetMs: z.number().int(),
@@ -648,6 +653,14 @@ export const schemas = {
     recordingID: z.uuid(),
     format: z.enum(["txt", "json", "srt", "vtt"]),
   }),
+  "transcript.enqueue.request": enqueueSchema,
+  "transcript.enqueue.result": mutationResultSchema,
+  "transcript.segment.add.request": segmentSchema,
+  "transcript.segment.add.result": mutationResultSchema,
+  "transcript.complete.request": completeSchema,
+  "transcript.complete.result": mutationResultSchema,
+  "transcript.fail.request": failSchema,
+  "transcript.fail.result": mutationResultSchema,
   "transcript.retry.request": transcriptRetryRequestSchema,
   "transcript.retry.result": z.object({
     recordingID: z.uuid(),

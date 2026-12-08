@@ -62,6 +62,7 @@ export interface GuildscribeConfig {
   emptyGraceMs: number;
   hookTimeoutMs: number;
   transcriptionHook: string | undefined;
+  transcriptionMode?: "sync" | "async";
   hooks: HookConfiguration;
 }
 
@@ -77,6 +78,7 @@ const ENV_KEYS = {
   emptyGraceMs: "GUILDSCRIBE_EMPTY_GRACE_MS",
   hookTimeoutMs: "GUILDSCRIBE_HOOK_TIMEOUT_MS",
   transcriptionHook: "GUILDSCRIBE_TRANSCRIPTION_HOOK",
+  transcriptionMode: "GUILDSCRIBE_TRANSCRIPTION_MODE",
   channelJoined: "GUILDSCRIBE_HOOK_CHANNEL_JOINED",
   channelLeft: "GUILDSCRIBE_HOOK_CHANNEL_LEFT",
   recordingStarted: "GUILDSCRIBE_HOOK_RECORDING_STARTED",
@@ -225,6 +227,7 @@ const renderEnv = (request: InitRequest): string => {
       `${ENV_KEYS.transcriptionFailed}=${encodeValue(hooks.transcriptionFailed)}`,
     );
   }
+  lines.push(`${ENV_KEYS.transcriptionMode}=${request.transcriptionMode ?? "sync"}`);
   if (request.transcriptionHook) {
     lines.push(
       `${ENV_KEYS.transcriptionHook}=${encodeValue(request.transcriptionHook)}`,
@@ -244,6 +247,7 @@ export const redactedConfiguration = (config: GuildscribeConfig) => ({
   emptyGraceMs: config.emptyGraceMs,
   hookTimeoutMs: config.hookTimeoutMs,
   transcriptionHook: config.transcriptionHook ?? null,
+  transcriptionMode: config.transcriptionMode ?? "sync",
   hooks: config.hooks,
 });
 
@@ -282,6 +286,7 @@ const mergedConfiguration = (
     excludedMessageChannelIDs: update.excludedMessageChannelIDs ?? config.excludedMessageChannelIDs ?? [],
     emptyGraceMs: update.emptyGraceMs ?? config.emptyGraceMs,
     hookTimeoutMs: update.hookTimeoutMs ?? config.hookTimeoutMs,
+    transcriptionMode: update.transcriptionMode ?? config.transcriptionMode ?? "sync",
     ...(transcriptionHook ? { transcriptionHook } : {}),
     ...(Object.keys(hooks).length > 0 ? { hooks } : {}),
   };
@@ -311,6 +316,7 @@ export const updateConfiguration = async (
     emptyGraceMs: merged.emptyGraceMs ?? 30_000,
     hookTimeoutMs: merged.hookTimeoutMs ?? 30_000,
     transcriptionHook: merged.transcriptionHook,
+    transcriptionMode: merged.transcriptionMode ?? "sync",
     hooks: previewHooks,
   });
   if (dryRun) {
@@ -572,6 +578,7 @@ export const loadConfig = async (
     emptyGraceMs: integerSetting(values, ENV_KEYS.emptyGraceMs, 30_000, 0),
     hookTimeoutMs: integerSetting(values, ENV_KEYS.hookTimeoutMs, 30_000, 1),
     transcriptionHook: optionalHook(values, ENV_KEYS.transcriptionHook),
+    transcriptionMode: z.enum(["sync", "async"]).parse(values[ENV_KEYS.transcriptionMode] || "sync"),
     hooks,
   };
 };
