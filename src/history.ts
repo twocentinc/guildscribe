@@ -16,7 +16,7 @@ import {
 type Row = Record<string, unknown>;
 export const transcriptExportSchema = transcriptMetadataSchema
   .extend({
-    version: z.literal(1),
+    version: z.literal(2),
     segments: z.array(segmentResultSchema),
   })
   .strict();
@@ -167,6 +167,7 @@ const message = (r: Row) =>
 const segment = (r: Row) =>
   segmentResultSchema.parse({
     segmentID: r.segment_id,
+    externalSegmentID: r.external_segment_id ?? null,
     recordingID: r.recording_id,
     segmentIndex: r.segment_index,
     startOffsetMs: r.start_offset_ms,
@@ -402,7 +403,7 @@ export const exportTranscript = async (
     format === "json"
       ? JSON.stringify(
           transcriptExportSchema.parse({
-            version: 1,
+            version: 2,
             ...metadata(header),
             segments,
           }),
@@ -455,6 +456,10 @@ export const retryTranscript = async (
   validateID(id, true);
   const db = await requireDatabase(paths);
   const config = await loadConfig(paths);
+  if (config.transcriptionMode === "async") {
+    const { transcriptionMutation } = await import("./transcriptionCallbacks.js");
+    return transcriptionMutation(paths, "retry", { recordingID: id }, dryRun);
+  }
   if (!config.transcriptionHook)
     throw new GuildscribeError(
       "configuration_transcription_disabled",

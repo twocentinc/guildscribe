@@ -1,3 +1,4 @@
+import { transcriptionMutation, enqueueSchema, segmentSchema, completeSchema, failSchema } from "./transcriptionCallbacks.js";
 import {
   sendMessage,
   syncCommands,
@@ -619,6 +620,22 @@ export const createProgram = (): Command => {
         };
       });
     });
+  const segment = transcript.command("segment").description("return completed transcription segments");
+  for (const [key, parent, schema, action] of [
+    ["transcript enqueue", transcript, enqueueSchema, "enqueue"],
+    ["transcript segment add", segment, segmentSchema, "segment"],
+    ["transcript complete", transcript, completeSchema, "complete"],
+    ["transcript fail", transcript, failSchema, "fail"],
+  ] as const) {
+    leaf(parent, key).requiredOption("--request <file-or-dash>", "JSON request file or stdin")
+      .option("--dry-run", "validate without writing")
+      .action(async (options: { request: string; dryRun?: boolean }, command) => {
+        const globals = globalsFor(command);
+        await runFinite(key, globals, async () => ({ result: await transcriptionMutation(
+          getPaths(resolveHome(globals.home)), action, schema.parse(await readRequest(options.request, schema)), Boolean(options.dryRun),
+        ) }));
+      });
+  }
   const database = group(
     "database",
     "inspect and back up local SQLite storage",
@@ -858,6 +875,10 @@ const definitions = [
     requestSchema: null,
     resultSchema: "transcript.export.result",
   },
+  { key: "transcript enqueue", path: "transcript enqueue", description: "queue a completed recording", mutation: true, requestSchema: "transcript.enqueue.request", resultSchema: "transcript.enqueue.result" },
+  { key: "transcript segment add", path: "transcript segment add", description: "accept an asynchronous transcription segment add", mutation: true, requestSchema: "transcript.segment.add.request", resultSchema: "transcript.segment.add.result" },
+  { key: "transcript complete", path: "transcript complete", description: "accept an asynchronous transcription complete", mutation: true, requestSchema: "transcript.complete.request", resultSchema: "transcript.complete.result" },
+  { key: "transcript fail", path: "transcript fail", description: "accept an asynchronous transcription fail", mutation: true, requestSchema: "transcript.fail.request", resultSchema: "transcript.fail.result" },
   {
     key: "transcript retry",
     path: "transcript retry",

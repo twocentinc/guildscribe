@@ -644,13 +644,11 @@ After durable state is written, Guildscribe emits the best-effort
 configured. Hook stdout and stderr are bounded diagnostics and are not result
 transport.
 
-### Planned asynchronous transcription callbacks
+### Asynchronous transcription callbacks
 
-This is the approved contract for the next transcription slice and is not yet
-implemented. Read/search/export and queued retry already exist as documented
-under Local history and database operations; the callback mutations and the
-partial-result retry semantics in this section remain future work. It will replace the synchronous `.transcript-result.json.pending`
-response described above. The submission hook remains a short-lived executable:
+Set `transcriptionMode` to `async` through `config update` to use callbacks.
+The default `sync` mode retains the pending-file hook contract above. Async mode
+uses SQLite v3 and CLI schema 11. The submission hook remains a short-lived executable:
 it receives the recording directory, submits a durable job to Nightcrew or
 another adapter, and exits. Exit zero means the external job was durably
 accepted; it does not mean transcription completed. A nonzero exit marks the
@@ -662,6 +660,7 @@ submission hook. There is no public `transcript start` command. External jobs
 return results through these JSON-first commands:
 
 ```text
+guildscribe transcript enqueue --request <file-or-dash> [--dry-run]
 guildscribe transcript segment add --request <file-or-dash> [--dry-run]
 guildscribe transcript complete --request <file-or-dash> [--dry-run]
 guildscribe transcript fail --request <file-or-dash> [--dry-run]
@@ -746,12 +745,25 @@ failure fields, and invokes the configured submission hook again. Stable
 segment IDs make replayed accepted segments idempotent. Retry does not install,
 start, or configure Nightcrew and never blocks Discord capture.
 
-The asynchronous format revision will add `segmentID` to each persisted segment
-and allow partial results while status is `running` or `failed`. Its schema
-version and CLI schema version must advance when implemented. The implementation
-must update the runtime command registry and contract snapshots in the same
-change; this planned section alone does not advertise unimplemented callback commands through
-`guildscribe help` or `guildscribe doctor`.
+`transcript enqueue` accepts `{ "recordingID": "UUID" }` and creates the first
+pending attempt for any completed recording, including recordings captured before
+transcription was configured. An existing transcript is an idempotent no-op.
+`transcript retry` queues a new attempt for running or failed work; a repeated
+request while pending is a no-op. Only the daemon invokes submission hooks.
+
+Async hooks receive `GUILDSCRIBE_TRANSCRIPTION_ATTEMPT` as well as the database
+and recording references. They must durably accept work idempotently using
+recording ID plus attempt. A crash before acceptance acknowledgement replays the
+same attempt. A successful submission receipt survives daemon restart. Accepted
+work stays running until a callback arrives; the hook does not need to remain
+alive. Submission failures remain failed until an explicit retry.
+
+SQLite v3 keeps `external_segment_id` separately from the numeric FTS row ID.
+Callback `segmentID` is exposed as `externalSegmentID` in history results.
+Partial segments are retained locally during running, failed, and retried work.
+JSON transcript exports use version 2. The legacy pending-file result format is
+unchanged. Unknown/stale attempts and conflicting segment content are rejected
+inside the same transaction as the write.
 
 ## Local history and database operations
 

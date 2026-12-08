@@ -1,6 +1,7 @@
 import { parentPort } from "node:worker_threads";
 import { chmodSync, existsSync, lstatSync, openSync, closeSync } from "node:fs";
 import Database from "better-sqlite3";
+import { mutateTranscript, type Mutation } from "./transcriptionMutation.js";
 
 // All synchronous SQLite work stays off the Discord/audio event loop.
 export const schemaSQL = `
@@ -46,6 +47,7 @@ parentPort?.on(
     statements: Statement[];
     backupPath?: string;
     verify?: boolean;
+    transcription?: Mutation;
   }) => {
     let db: Database.Database | undefined;
     try {
@@ -88,7 +90,7 @@ parentPort?.on(
       });
       db.pragma("foreign_keys = ON");
       const version = db.pragma("user_version", { simple: true });
-      if (typeof version !== "number" || version > 2)
+      if (typeof version !== "number" || version > 3)
         throw new Error("Unsupported newer Guildscribe database schema");
       if (version === 0) {
         if (!request.write)
@@ -124,6 +126,12 @@ CREATE TRIGGER ${table}_update AFTER UPDATE OF ${column} ON ${source} BEGIN
           db!.pragma("user_version = 2");
         })();
       }
+      if (version < 3 && request.write) {
+        db.transaction(() => {
+          db!.exec("ALTER TABLE transcripts ADD COLUMN submission_state TEXT NOT NULL DEFAULT 'pending'; ALTER TABLE transcript_segments ADD COLUMN external_segment_id TEXT; CREATE UNIQUE INDEX transcript_external_segment_idx ON transcript_segments(recording_id,external_segment_id);");
+          db!.pragma("user_version = 3");
+        })();
+      }
       const execute = () =>
         request.statements.map((s) => {
           const statement = db!.prepare(s.sql);
@@ -137,7 +145,9 @@ CREATE TRIGGER ${table}_update AFTER UPDATE OF ${column} ON ${source} BEGIN
           if (s.mode === "get") return statement.get(...args) ?? null;
           return statement.run(...args);
         });
-      let result = request.write
+      let result = request.transcription
+        ? db.transaction(() => [mutateTranscript(db!, request.transcription!) ]).immediate()
+        : request.write
         ? db.transaction(execute)()
         : db.transaction(execute).deferred();
       if (request.verify) {
