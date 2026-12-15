@@ -34,7 +34,7 @@ export const documentDefinitions = {
   participants: { contractVersion: 1, schema: participantDocumentSchema },
   interval: { contractVersion: 1, schema: recordingIntervalSchema },
   transcriptionResult: { contractVersion: 1, schema: transcriptResultSchema },
-  transcriptExport: { contractVersion: 1, schema: transcriptExportSchema },
+  transcriptExport: { contractVersion: 2, schema: transcriptExportSchema },
   daemonLock: { contractVersion: 1, schema: daemonLockSchema },
   daemonRuntime: { contractVersion: 1, schema: daemonRuntimeStateSchema },
   historyCursor: { contractVersion: 1, schema: cursorSchema },

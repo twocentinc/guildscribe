@@ -179,9 +179,10 @@ section so it can be copied without carrying Guildscribe behavior with it.
   retain enough state to recover pending work after restart.
 - Invoke the transcription executable with the absolute recording directory as
   its sole argument and working directory. It receives no structured stdin.
-  Require it to atomically write `.transcript-result.json.pending` and exit
-  zero; Guildscribe validates and commits transcript state and segment rows in
-  one transaction. Supply `GUILDSCRIBE_DATABASE` and
+  In sync mode require an atomic `.transcript-result.json.pending` result. In
+  async mode exit zero means durable, idempotent acceptance of recording ID plus
+  `GUILDSCRIBE_TRANSCRIPTION_ATTEMPT`; results use the attempt-guarded callback CLI.
+  Guildscribe validates and commits transcript state and segments transactionally. Supply `GUILDSCRIBE_DATABASE` and
   `GUILDSCRIBE_RECORDING_ID` for read-only metadata access. Never let an external
   hook write the database directly.
 - Retain interval PCM permanently with the completed recording, regardless of

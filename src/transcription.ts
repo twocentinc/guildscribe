@@ -1,3 +1,4 @@
+import { transcriptionMutation } from "./transcriptionCallbacks.js";
 import {
   databaseCall,
   databaseForRecording,
@@ -657,6 +658,7 @@ export class TranscriptionWorker {
 
   public async recover(): Promise<void> {
     if (!this.config.transcriptionHook) return;
+    if (this.config.transcriptionMode === "async") { await this.pollPending(); return; }
     for (const location of await publishedLocations(this.paths)) {
       try {
         const document = await readTranscriptionState(location);
@@ -687,7 +689,9 @@ export class TranscriptionWorker {
     if (this.stopping || !this.config.transcriptionHook) return;
     const [rows] = await databaseCall(databasePathFor(this.paths.home), [
       {
-        sql: "SELECT recording_id FROM transcripts WHERE status='pending' ORDER BY queued_at",
+        sql: this.config.transcriptionMode === "async"
+          ? "SELECT t.recording_id FROM transcripts t JOIN recordings r USING(recording_id) WHERE t.status='pending' OR (t.status='running' AND t.submission_state='pending') ORDER BY r.started_at DESC,t.recording_id DESC"
+          : "SELECT recording_id FROM transcripts WHERE status='pending' ORDER BY queued_at",
         mode: "all",
       },
     ]);
@@ -710,6 +714,11 @@ export class TranscriptionWorker {
     manifest: RecordingManifest,
   ): Promise<boolean> {
     if (!this.config.transcriptionHook) return false;
+    if (this.config.transcriptionMode === "async") {
+      const result = await transcriptionMutation(this.paths, "enqueue", { recordingID: manifest.recordingID });
+      this.schedule(location, manifest);
+      return result.changed;
+    }
     const existing = await readTranscriptionState(location);
     if (existing) {
       if (existing.status === "pending" || existing.status === "running")
@@ -775,6 +784,7 @@ export class TranscriptionWorker {
     manifest: RecordingManifest,
   ): Promise<void> {
     if (this.stopping || !this.config.transcriptionHook) return;
+    if (this.config.transcriptionMode === "async") { await this.submitAsync(location, manifest); return; }
     const document = await readTranscriptionState(location);
     if (!document || document.status !== "pending") return;
 
@@ -870,7 +880,23 @@ export class TranscriptionWorker {
     }
   }
 
-  private runHook(location: RecordingLocation): Promise<HookRunResult> {
+  private async submitAsync(location: RecordingLocation, manifest: RecordingManifest) {
+    const [row] = await databaseCall(databaseForRecording(location), [{ sql: "SELECT attempts,status,submission_state FROM transcripts WHERE recording_id=?", params: [manifest.recordingID], mode: "get" }]);
+    const state = row as { attempts: number; status: string; submission_state: string } | undefined;
+    if (!state || !["pending", "running"].includes(state.status) || state.submission_state === "accepted") return;
+    const identity = { recordingID: manifest.recordingID, attempt: state.attempts };
+    await transcriptionMutation(this.paths, "begin", identity);
+    try {
+      const hook = await this.runHook(location, state.attempts);
+      if (this.stopping) return; // Re-submit the same attempt after restart; hook acceptance is idempotent.
+      if (hook.code !== 0) throw Error("Transcription submission hook failed");
+      await transcriptionMutation(this.paths, "accepted", identity);
+    } catch (error) {
+      if (!this.stopping) await transcriptionMutation(this.paths, "fail", { ...identity, error: sanitizeError(error) });
+    }
+  }
+
+  private runHook(location: RecordingLocation, attempt?: number): Promise<HookRunResult> {
     const executable = this.config.transcriptionHook;
     if (!executable) throw new Error("Transcription hook is not configured");
     return new Promise((resolve, reject) => {
@@ -883,6 +909,7 @@ export class TranscriptionWorker {
           TMPDIR: process.env.TMPDIR,
           GUILDSCRIBE_DATABASE: databaseForRecording(location),
           GUILDSCRIBE_RECORDING_ID: path.basename(location.directory),
+          ...(attempt ? { GUILDSCRIBE_TRANSCRIPTION_ATTEMPT: String(attempt) } : {}),
         },
         stdio: ["pipe", "pipe", "pipe"],
       });

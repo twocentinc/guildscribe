@@ -1,6 +1,6 @@
 {
   "protocolVersion": 1,
-  "schemaVersion": 10,
+  "schemaVersion": 11,
   "schemas": {
     "capabilities.result": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -468,6 +468,13 @@
             }
           ]
         },
+        "transcriptionMode": {
+          "enum": [
+            "sync",
+            "async"
+          ],
+          "type": "string"
+        },
         "voiceChannelIDs": {
           "items": {
             "pattern": "^\\d{15,22}$",
@@ -642,6 +649,13 @@
                 "null"
               ]
             },
+            "transcriptionMode": {
+              "enum": [
+                "sync",
+                "async"
+              ],
+              "type": "string"
+            },
             "voiceChannelIDs": {
               "items": {
                 "pattern": "^\\d{15,22}$",
@@ -660,6 +674,7 @@
             "emptyGraceMs",
             "hookTimeoutMs",
             "transcriptionHook",
+            "transcriptionMode",
             "hooks"
           ],
           "type": "object"
@@ -836,6 +851,13 @@
             "null"
           ]
         },
+        "transcriptionMode": {
+          "enum": [
+            "sync",
+            "async"
+          ],
+          "type": "string"
+        },
         "voiceChannelIDs": {
           "items": {
             "pattern": "^\\d{15,22}$",
@@ -854,6 +876,7 @@
         "emptyGraceMs",
         "hookTimeoutMs",
         "transcriptionHook",
+        "transcriptionMode",
         "hooks"
       ],
       "type": "object"
@@ -1459,6 +1482,13 @@
         },
         "transcriptionHook": {
           "minLength": 1,
+          "type": "string"
+        },
+        "transcriptionMode": {
+          "enum": [
+            "sync",
+            "async"
+          ],
           "type": "string"
         },
         "voiceChannelIDs": {
@@ -3596,6 +3626,133 @@
       ],
       "type": "object"
     },
+    "transcript.complete.request": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "attempt": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "recordingID": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "recordingID",
+        "attempt",
+        "language"
+      ],
+      "type": "object"
+    },
+    "transcript.complete.result": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "recordingID": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "running",
+            "complete",
+            "failed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "recordingID",
+        "changed",
+        "dryRun",
+        "status",
+        "attempts"
+      ],
+      "type": "object"
+    },
+    "transcript.enqueue.request": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "recordingID": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "recordingID"
+      ],
+      "type": "object"
+    },
+    "transcript.enqueue.result": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "recordingID": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "running",
+            "complete",
+            "failed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "recordingID",
+        "changed",
+        "dryRun",
+        "status",
+        "attempts"
+      ],
+      "type": "object"
+    },
     "transcript.export.result": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -3650,6 +3807,72 @@
         "sha256",
         "recordingID",
         "format"
+      ],
+      "type": "object"
+    },
+    "transcript.fail.request": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "attempt": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "error": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "recordingID": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "recordingID",
+        "attempt",
+        "error"
+      ],
+      "type": "object"
+    },
+    "transcript.fail.result": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "recordingID": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "running",
+            "complete",
+            "failed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "recordingID",
+        "changed",
+        "dryRun",
+        "status",
+        "attempts"
       ],
       "type": "object"
     },
@@ -3716,6 +3939,12 @@
                 "minimum": -9007199254740991,
                 "type": "integer"
               },
+              "externalSegmentID": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "recordingID": {
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -3766,6 +3995,7 @@
             },
             "required": [
               "segmentID",
+              "externalSegmentID",
               "recordingID",
               "segmentIndex",
               "startOffsetMs",
@@ -3893,6 +4123,12 @@
                 "minimum": -9007199254740991,
                 "type": "integer"
               },
+              "externalSegmentID": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "recordingID": {
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -3948,6 +4184,7 @@
             },
             "required": [
               "segmentID",
+              "externalSegmentID",
               "recordingID",
               "segmentIndex",
               "startOffsetMs",
@@ -3978,6 +4215,95 @@
       ],
       "type": "object"
     },
+    "transcript.segment.add.request": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "attempt": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "endOffsetMs": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "recordingID": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "segmentID": {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sourceIntervalID": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "startOffsetMs": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "maxLength": 100000,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "recordingID",
+        "attempt",
+        "segmentID",
+        "startOffsetMs",
+        "endOffsetMs",
+        "text"
+      ],
+      "type": "object"
+    },
+    "transcript.segment.add.result": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "recordingID": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "running",
+            "complete",
+            "failed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "recordingID",
+        "changed",
+        "dryRun",
+        "status",
+        "attempts"
+      ],
+      "type": "object"
+    },
     "version.result": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -3987,7 +4313,7 @@
           "type": "number"
         },
         "schemaVersion": {
-          "const": 10,
+          "const": 11,
           "type": "number"
         },
         "version": {

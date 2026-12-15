@@ -397,11 +397,11 @@ test("schema 1 message databases migrate without losing captured content", async
     const old = JSON.parse(await readFile(new URL("./snapshots/versions/sqlite-v1.json", import.meta.url), "utf8"));
     const db = new Database(file);
     chmodSync(file, 0o600);
-    db.exec(old.objects.find(o => o.name === "messages").sql);
+    for (const name of ["recordings", "transcripts", "transcript_segments", "messages"]) db.exec(old.objects.find(o => o.name === name).sql);
     db.exec("PRAGMA user_version=1");
     db.prepare("INSERT INTO messages (message_id,guild_id,channel_id,author_id,author_username,author_is_bot,message_type,content,created_at,observed_at) VALUES (?,?,?,?,?,0,0,?,1000,1000)").run("444444444444444444",guildID,channelID,userID,"speaker","preserved");
     db.close();
     const [[row], version] = await databaseCall(file, [{sql:"SELECT content,author_avatar_url FROM messages",mode:"all"},{sql:"PRAGMA user_version",mode:"get"}],true);
-    assert.equal(row.content,"preserved"); assert.equal(row.author_avatar_url,null); assert.equal(version.user_version,2);
+    assert.equal(row.content,"preserved"); assert.equal(row.author_avatar_url,null); assert.equal(version.user_version,3);
   } finally { await rm(home,{recursive:true,force:true}); }
 });
